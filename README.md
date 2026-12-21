@@ -22,9 +22,11 @@ The short demo follows a fresh colony from manual mining through construction, a
 
 ![Gameplay demo of mining, construction, upgrading, and resuming](docs/assets/gameplay.gif)
 
-A dust storm in progress. Pixel-art gusts cross the terrain while the event banner shows the production penalty and countdown.
+### Random events
 
-![Dust streaming across the colony while the dust storm banner shows the output penalty](docs/assets/dust-storm.png)
+| Dust storm | Solar flare | Meteorite |
+| --- | --- | --- |
+| ![Pixel-art dust gusts sweeping across the colony](docs/assets/dust-storm.png) | ![Electric arcs around a solar panel during a flare](docs/assets/solar-surge.png) | ![A fallen meteorite marked with a glowing arrow](docs/assets/meteor-cache.png) |
 
 ## Install and run
 
