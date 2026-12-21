@@ -1,0 +1,23 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv*/
+venv/
+env/
+
+# Local game state and PyInstaller output
+/save.json
+/.save.json.*.tmp
+/build/
+/dist/
+
+# Local settings and credentials
+.idea/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
