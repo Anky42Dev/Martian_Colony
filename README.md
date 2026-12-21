@@ -18,9 +18,11 @@ Martian Colony is a single-player desktop clicker and colony-management prototyp
 | **Run a colony** | **Resume a save** |
 | ![All five building types placed on the Martian surface](docs/assets/colony-production.png) | ![The main menu offering Continue and New Game after saving](docs/assets/resume-colony.png) |
 
-The 19-second demo shows manual mining, placement of a solar panel, purchase of its level 2 upgrade, saving, and restoring the upgraded panel after closing and relaunching the application.
+[Watch the 49-second gameplay video with original game audio](docs/assets/gameplay.mp4)
 
-![Gameplay demo of mining, construction, buying a level 2 upgrade, saving, and continuing after relaunch](docs/assets/gameplay.gif)
+The demo follows a colony from manual mining and a solar panel upgrade to seven buildings, all five random events, and saving and continuing from the main menu. Events were cued in sequence for the recording.
+
+![Gameplay GIF showing mining, construction, upgrades, events, and saving](docs/assets/gameplay.gif)
 
 ### Random events
 
