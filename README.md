@@ -1,3 +1,52 @@
+# Martian Colony — Pygame Strategy Game
+
+A 2D resource-management game in which a player develops a Martian settlement and balances its resource production, construction and population needs.
+
+**Scope:** Desktop game project.
+
+## Features
+
+- Resource collection and management.
+- Grid-based construction and building upgrades.
+- Quest tracking, shop UI and event system modules.
+- JSON-based game balance and save/load implementation.
+- Desktop development and packaging configuration.
+
+## Tech stack
+
+Python, Pygame, JSON, PyInstaller.
+
+## Repository structure
+
+- `main.py` — entry point and menu
+- `game.py` — game orchestration and event loop
+- `core/` — state, resource and save management
+- `worlds/` — grid and construction mechanics
+- `ui/` — menu and shop
+- `balance.json` — game balance parameters
+
+## Getting started
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python main.py
+```
+
+## Documentation
+
+The original Russian documentation below contains detailed mechanics, configuration and packaging information.
+
+## Project status
+
+This overview describes the repository as it exists in source control. A successful build, deployment and production readiness have not been independently verified.
+
+---
+
+<details>
+<summary>Original detailed documentation</summary>
+
 # 🔴 Martian Colony
 
 > Пошаговая клик-стратегия по выживанию марсианской колонии — управляйте ресурсами, стройте здания и не дайте вашим поселенцам погибнуть.
@@ -576,3 +625,5 @@ dist/
 - **Data-driven дизайн:** вся числовая логика (цены, производство, условия) хранится в `balance.json`, что упрощает балансировку без правки кода.
 - **Graceful degradation:** при отсутствии спрайта здания или иконки ресурса рисуется серый прямоугольник-заглушка — игра не падает.
 - **Hover-feedback:** зелёная/красная подсветка ячейки даёт мгновенный визуальный отклик о возможности размещения.
+
+</details>
