@@ -216,6 +216,9 @@ class Game:
         if self.exit_rect.collidepoint(event.pos):
             return "exit_to_menu"
 
+        if self.events.handle_click(event.pos, self.resources, self.toast):
+            return
+
         mx, my = event.pos
         if mx >= self.width - self.shop_width:
             self.shop.click(event.pos, self.state, self.toast)
@@ -233,8 +236,7 @@ class Game:
                 self.state.selected_building_type = None
             return
 
-        if self.events.claim_cache((gx, gy), self.resources):
-            self.toast.show("Обломок собран: +12 материалов")
+        if self.events.interact_tile((gx, gy), self.resources, self.toast):
             return
 
         for building in self.buildings.buildings:
@@ -310,7 +312,7 @@ class Game:
         self.screen.blit(exit_image, self.exit_rect.topleft)
 
         self.quests.draw(self.screen)
-        self.events.draw_banner(self.screen, self.font, self.quest_font)
+        self.events.draw_banner(self.screen, self.font, self.quest_font, self.resources)
         self.toast.draw(self.screen, self.width, self.height)
 
         if self.state.selected_building_type:

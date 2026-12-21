@@ -8,7 +8,7 @@ Martian Colony is a single-player desktop clicker and colony-management prototyp
 - Use the shop to place five types of buildings on a tile grid. Prices rise as you construct more buildings of the same type, and some buildings require earlier construction.
 - Produce energy with solar panels, food with greenhouses, water with extractors, and materials with factories. Habitats grow the population. The colony consumes food and water over time, and prolonged shortages can end the run.
 - Upgrade production buildings and resume your colony from a single local save.
-- After the first building is placed, the colony can encounter three timed events. A dust storm reduces building output by 35%, a solar flare boosts solar panel output by 60%, and a fallen meteorite can be clicked to collect 12 materials before it expires. A banner shows the effect and the time remaining.
+- After the first building is placed, timed events can change production, leave materials on the surface, or offer a choice. Each event shows its effect and the time remaining.
 
 ## Screenshots and demo
 
@@ -27,6 +27,14 @@ The short demo follows a fresh colony from manual mining through construction, a
 | Dust storm | Solar flare | Meteorite |
 | --- | --- | --- |
 | ![Pixel-art dust gusts sweeping across the colony](docs/assets/dust-storm.png) | ![Electric arcs around a solar panel during a flare](docs/assets/solar-surge.png) | ![A fallen meteorite marked with a glowing arrow](docs/assets/meteor-cache.png) |
+
+| Factory failure | Orbital cargo |
+| --- | --- |
+| ![Smoke and sparks over a damaged factory with repair and wait buttons](docs/assets/factory-failure.png) | ![A landed cargo capsule with material and provisions choices](docs/assets/orbital-cargo.png) |
+
+- **Dust storm** reduces all building output by 35%. **Solar flare** boosts solar panel output by 60%. Click a **meteorite** to collect 12 materials before it expires.
+- **Factory failure** stops one factory for up to 15 seconds. Pay 12 materials to restore it immediately, or wait. A stopped factory uses no energy or water.
+- **Orbital cargo** can land on an empty tile. Click the capsule and choose either 16 materials or 10 food and 10 water before the 18-second timer expires.
 
 ## Install and run
 
@@ -86,6 +94,6 @@ flowchart LR
 ## Next steps
 
 - Playtest the economy through longer runs and show production and consumption rates in the interface.
-- Add more progression objectives and event interactions, such as repairing machinery after a meteor shower.
+- Add more progression objectives and event interactions, such as building an antenna and keeping it powered through a storm.
 - Add localized strings and a UI scale setting for smaller screens.
 - Add automated smoke coverage for the desktop loop and verify packaging on each supported desktop platform.

@@ -6,6 +6,10 @@ import pygame
 
 
 PIXEL_SIZE = 4
+REPAIR_COST = {"materials": 12}
+CARGO_MATERIALS = {"materials": 16}
+CARGO_PROVISIONS = {"food": 10, "water": 10}
+LANDING_EVENTS = {"meteor_cache", "orbital_cargo"}
 
 
 @dataclass(frozen=True)
@@ -20,6 +24,8 @@ EVENTS = {
     "dust_storm": ColonyEvent("Пылевая буря", "Выпуск всех зданий −35%", 10000, (255, 184, 79)),
     "solar_surge": ColonyEvent("Солнечная вспышка", "Выработка солнечных панелей +60%", 8000, (121, 223, 255)),
     "meteor_cache": ColonyEvent("Метеоритный обломок", "Нажмите на обломок: +12 материалов", 12000, (255, 197, 103)),
+    "factory_failure": ColonyEvent("Авария на фабрике", "Повреждённая фабрика остановилась", 15000, (255, 137, 91)),
+    "orbital_cargo": ColonyEvent("Груз с орбиты", "Нажмите на капсулу и выберите груз", 18000, (136, 239, 183)),
 }
 
 
@@ -31,6 +37,13 @@ class EventManager:
         width, height = self.overlay.get_size()
         self.pixels = pygame.Surface((width // PIXEL_SIZE, height // PIXEL_SIZE), pygame.SRCALPHA)
         self.meteor = self._meteor_sprite()
+        self.cargo = self._cargo_sprite()
+        self.banner = pygame.Rect(0, 54, 466, 84)
+        self.banner.centerx = self.field_width // 2
+        self.choice_buttons = (
+            pygame.Rect(self.banner.x + 70, self.banner.y + 66, 181, 32),
+            pygame.Rect(self.banner.x + 261, self.banner.y + 66, 189, 32),
+        )
         particles = random.Random(17)
         self.dust = [
             (particles.randrange(self.pixels.get_width()), particles.randrange(self.pixels.get_height()),
@@ -44,7 +57,12 @@ class EventManager:
         self.previous = None
         self.remaining = 0
         self.time_to_event = random.randint(28000, 40000)
+        self._clear_targets()
+
+    def _clear_targets(self):
         self.cache_cell = None
+        self.failed_factory = None
+        self.choice_open = False
 
     def update(self, dt, buildings):
         if self.active:
@@ -66,29 +84,78 @@ class EventManager:
             (x, y) for y in range(2, self.grid.rows - 1) for x in range(1, self.grid.cols - 1)
             if (x, y) not in occupied
         ]
-        choices = [key for key in EVENTS if key != self.previous and (key != "meteor_cache" or free)]
+        factories = [building for building in buildings if building.type == "factory"]
+        choices = ["dust_storm", "solar_surge"]
+        if free:
+            choices.extend(("meteor_cache", "orbital_cargo"))
+        if factories:
+            choices.append("factory_failure")
+        if self.previous in choices:
+            choices.remove(self.previous)
+
         self.active = random.choice(choices)
         self.remaining = EVENTS[self.active].duration
-        if self.active == "meteor_cache":
+        if self.active in LANDING_EVENTS:
             self.cache_cell = random.choice(free)
+        elif self.active == "factory_failure":
+            self.failed_factory = random.choice(factories)
+            self.choice_open = True
 
     def _finish(self):
         self.previous = self.active
         self.active = None
-        self.cache_cell = None
+        self._clear_targets()
         self.time_to_event = random.randint(35000, 55000)
 
-    def claim_cache(self, cell, resources):
+    def interact_tile(self, cell, resources, toast):
         if self.cache_cell != cell:
             return False
-        resources.add("materials", 12)
-        self._finish()
+        if self.active == "orbital_cargo":
+            self.choice_open = True
+        else:
+            resources.add("materials", 12)
+            self._finish()
+            toast.show("Обломок собран: +12 материалов")
         return True
 
-    def output_factor(self, building_type):
+    def _banner_rect(self):
+        box = self.banner.copy()
+        if self.choice_open:
+            box.height += 40
+        return box
+
+    def handle_click(self, pos, resources, toast):
+        if not self.active or not self._banner_rect().collidepoint(pos):
+            return False
+        if not self.choice_open:
+            return True
+
+        first, second = self.choice_buttons
+        if first.collidepoint(pos):
+            if self.active == "factory_failure":
+                if not resources.pay_cost(REPAIR_COST):
+                    toast.show("Для ремонта нужно 12 материалов")
+                    return True
+                toast.show("Фабрика снова работает")
+            else:
+                resources.add_many(CARGO_MATERIALS)
+                toast.show("Груз получен: +16 материалов")
+            self._finish()
+        elif second.collidepoint(pos):
+            if self.active == "factory_failure":
+                self.choice_open = False
+            else:
+                resources.add_many(CARGO_PROVISIONS)
+                self._finish()
+                toast.show("Груз получен: +10 еды и +10 воды")
+        return True
+
+    def output_factor(self, building):
+        if building is self.failed_factory:
+            return 0
         if self.active == "dust_storm":
             return .65
-        if self.active == "solar_surge" and building_type == "solar_panel":
+        if self.active == "solar_surge" and building.type == "solar_panel":
             return 1.6
         return 1
 
@@ -102,6 +169,8 @@ class EventManager:
             self._draw_dust(seconds)
         elif self.active == "solar_surge":
             self._draw_surge(seconds, buildings)
+        elif self.active == "factory_failure":
+            self._draw_failure(seconds)
         else:
             self._draw_cache(seconds)
 
@@ -204,6 +273,8 @@ class EventManager:
             pygame.draw.lines(self.pixels, (255, 216, 107, 234), False,
                               [(corner[0] - dx * 5, corner[1]), corner, (corner[0], corner[1] - dy * 5)], 2)
 
+        orbital = self.active == "orbital_cargo"
+        sprite = self.cargo if orbital else self.meteor
         if seconds < .55:
             flight = 1 - seconds / .55
             px, py = cx + int(76 * flight), cy - int(70 * flight)
@@ -211,7 +282,7 @@ class EventManager:
                                 [(px - 8, py + 4), (px + 10, py - 18), (px + 38, py - 35),
                                  (px + 21, py - 9), (px + 8, py + 7)])
             pygame.draw.line(self.pixels, (255, 213, 111, 245), (px, py), (px + 25, py - 25), 4)
-            self.pixels.blit(self.meteor, (px - 14, py - 13))
+            self.pixels.blit(sprite, sprite.get_rect(center=(px, py)))
             return
 
         for index in range(8):
@@ -220,7 +291,7 @@ class EventManager:
             px = cx + int(math.cos(angle) * (9 + age * 15))
             py = cy + int(math.sin(angle) * 10 - age * 21)
             pygame.draw.rect(self.pixels, (255, 166, 70, int(230 * (1 - age))), (px, py, 2, 2))
-        self.pixels.blit(self.meteor, (cx - 14, cy - 13))
+        self.pixels.blit(sprite, sprite.get_rect(center=(cx, cy)))
         arrow_y = cy - 23 + pulse
         pygame.draw.polygon(self.pixels, (51, 23, 22), [(cx - 7, arrow_y - 2), (cx + 7, arrow_y - 2),
                                                      (cx + 7, arrow_y + 3), (cx, arrow_y + 9),
@@ -228,12 +299,56 @@ class EventManager:
         pygame.draw.polygon(self.pixels, (255, 223, 137),
                             [(cx - 5, arrow_y), (cx + 5, arrow_y), (cx, arrow_y + 6)])
 
-    def draw_banner(self, screen, font, title_font):
+    @staticmethod
+    def _cargo_sprite():
+        sprite = pygame.Surface((30, 26), pygame.SRCALPHA)
+        pygame.draw.polygon(sprite, (29, 21, 35),
+                            [(1, 16), (1, 12), (5, 12), (5, 7), (9, 7), (9, 4),
+                             (21, 4), (21, 7), (25, 7), (25, 12), (29, 12), (29, 19),
+                             (24, 19), (24, 23), (6, 23), (6, 19), (1, 19)])
+        pygame.draw.polygon(sprite, (81, 111, 119),
+                            [(3, 14), (8, 14), (8, 9), (11, 6), (19, 6), (22, 9),
+                             (22, 14), (27, 14), (27, 17), (22, 17), (22, 21),
+                             (8, 21), (8, 17), (3, 17)])
+        pygame.draw.polygon(sprite, (211, 209, 192), [(9, 10), (12, 6), (19, 6), (21, 10), (21, 18), (9, 18)])
+        pygame.draw.rect(sprite, (230, 110, 45), (9, 15, 12, 4))
+        pygame.draw.rect(sprite, (34, 64, 71), (12, 9, 6, 4))
+        pygame.draw.rect(sprite, (141, 247, 179), (13, 9, 4, 2))
+        pygame.draw.rect(sprite, (245, 242, 219), (10, 11, 1, 4))
+        return sprite
+
+    def _draw_failure(self, seconds):
+        size = self.grid.cell_size // PIXEL_SIZE
+        cx = self.failed_factory.grid_x * size + size // 2
+        cy = self.failed_factory.grid_y * size + size // 2
+        for index in range(6):
+            age = (seconds * .9 + index / 6) % 1
+            px = cx + int(age * 17)
+            py = cy - 6 - int(age * 35)
+            radius = 3 + int(age * 8)
+            smoke = [(px - radius, py), (px - radius, py - radius // 2),
+                     (px - radius // 2, py - radius), (px + radius // 2, py - radius),
+                     (px + radius, py - radius // 2), (px + radius, py + radius // 2),
+                     (px - radius // 2, py + radius)]
+            pygame.draw.polygon(self.pixels, (48, 29, 44, int(248 * (1 - age))), smoke)
+
+        for index in range(8):
+            age = (seconds * 1.8 + index / 8) % 1
+            dx = index - 3
+            px = cx + int(dx * age * 4)
+            py = cy - int(16 * age * (1 - age) * 4)
+            pygame.draw.line(self.pixels, (255, 154, 52, int(250 * (1 - age))),
+                             (px, py), (px + dx, py - 3), 2)
+        for direction in (-1, 1):
+            side = cx + direction * 16
+            pygame.draw.line(self.pixels, (255, 138, 73, 223), (side, cy + 15), (side - direction * 7, cy + 15), 2)
+            pygame.draw.line(self.pixels, (255, 138, 73, 223), (side, cy + 15), (side, cy + 10), 2)
+
+    def draw_banner(self, screen, font, title_font, resources):
         if not self.active:
             return
         event = EVENTS[self.active]
-        box = pygame.Rect(0, 54, 466, 84)
-        box.centerx = self.field_width // 2
+        box = self._banner_rect()
         x, y, width, height = box
         frame = [(x, y + 10), (x + 10, y), (x + width - 10, y), (x + width, y + 10),
                  (x + width, y + height - 10), (x + width - 10, y + height),
@@ -253,11 +368,20 @@ class EventManager:
                                                      (icon_x + 4, icon_y - 2), (icon_x + 13, icon_y - 2),
                                                      (icon_x - 8, icon_y + 15), (icon_x - 4, icon_y + 1),
                                                      (icon_x - 12, icon_y + 1)])
+        elif self.active == "factory_failure":
+            pygame.draw.polygon(screen, event.color,
+                                [(icon_x, icon_y - 15), (icon_x + 15, icon_y + 13), (icon_x - 15, icon_y + 13)])
+            pygame.draw.rect(screen, (37, 19, 25), (icon_x - 2, icon_y - 5, 4, 10))
+            pygame.draw.rect(screen, (37, 19, 25), (icon_x - 2, icon_y + 7, 4, 3))
         else:
-            screen.blit(self.meteor, self.meteor.get_rect(center=(icon_x, icon_y)))
+            icon = self.cargo if self.active == "orbital_cargo" else self.meteor
+            screen.blit(icon, icon.get_rect(center=(icon_x, icon_y)))
 
         title = title_font.render(event.title, True, event.color)
-        detail = font.render(event.description, True, (255, 237, 211))
+        detail = font.render(
+            "Выберите один контейнер" if self.active == "orbital_cargo" and self.choice_open else event.description,
+            True, (255, 237, 211)
+        )
         timer = title_font.render(f"{math.ceil(self.remaining / 1000)} с", True, event.color)
         screen.blit(title, (x + 70, y + 9))
         screen.blit(detail, (x + 70, y + 38))
@@ -266,3 +390,17 @@ class EventManager:
         pygame.draw.rect(screen, (102, 58, 51), track)
         progress = round(track.width * self.remaining / event.duration)
         pygame.draw.rect(screen, event.color, (track.x, track.y, progress, track.height))
+
+        if self.choice_open:
+            self._draw_choices(screen, font, event.color, resources)
+
+    def _draw_choices(self, screen, font, accent, resources):
+        failure = self.active == "factory_failure"
+        labels = ("Ремонт · 12 мат.", "Переждать") if failure else ("+16 материалов", "+10 еды · +10 воды")
+        for index, (rect, label) in enumerate(zip(self.choice_buttons, labels)):
+            disabled = failure and index == 0 and not resources.can_afford_cost(REPAIR_COST)
+            color = (156, 121, 111) if disabled else accent
+            pygame.draw.rect(screen, (56, 31, 35), rect)
+            pygame.draw.rect(screen, color, rect, 2)
+            text = font.render(label, True, color)
+            screen.blit(text, text.get_rect(center=rect.center))

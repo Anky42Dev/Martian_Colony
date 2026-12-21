@@ -75,7 +75,9 @@ class BuildingManager:
     def produce_all(self, resource_manager, dt, output_factor):
         frames = dt * FPS / 1000
         for building in self.buildings:
-            self._produce_from_building(building, resource_manager, frames, output_factor(building.type))
+            factor = output_factor(building)
+            if factor > 0:
+                self._produce_from_building(building, resource_manager, frames, factor)
 
     def _produce_from_building(self, building, resource_manager, frames, output_factor):
         cfg = self.balance["buildings"].get(building.type)
