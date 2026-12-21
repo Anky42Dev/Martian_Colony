@@ -22,7 +22,7 @@ The short demo follows a fresh colony from manual mining through construction, a
 
 ![Gameplay demo of mining, construction, upgrading, and resuming](docs/assets/gameplay.gif)
 
-A dust storm in progress, with the production penalty and countdown above the colony.
+A dust storm in progress. Pixel-art gusts cross the terrain while the event banner shows the production penalty and countdown.
 
 ![Dust streaming across the colony while the dust storm banner shows the output penalty](docs/assets/dust-storm.png)
 
