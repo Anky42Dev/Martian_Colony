@@ -2,6 +2,8 @@
 import os
 import pygame
 
+from settings import FPS
+
 from worlds.building import Building
 
 
@@ -70,11 +72,11 @@ class BuildingManager:
 
     # ---------- производство ----------
 
-    def produce_all(self, resource_manager):
+    def produce_all(self, resource_manager, dt):
         for b in self.buildings:
-            self._produce_from_building(b, resource_manager)
+            self._produce_from_building(b, resource_manager, dt * FPS / 1000)
 
-    def _produce_from_building(self, building, resource_manager):
+    def _produce_from_building(self, building, resource_manager, frames):
         cfg = self.balance["buildings"].get(building.type)
         if not cfg:
             return
@@ -92,7 +94,7 @@ class BuildingManager:
         # проверка, хватает ли ресурсов на потребление
         scaled_cons = {}
         for rid, amount in cons.items():
-            scaled_cons[rid] = amount * level_factor
+            scaled_cons[rid] = amount * level_factor * frames
         if not resource_manager.can_afford_cost(scaled_cons):
             return  # здание не работает, если не хватает ресурсов
 
@@ -102,7 +104,7 @@ class BuildingManager:
         # даём производство
         scaled_prod = {}
         for rid, amount in prod.items():
-            scaled_prod[rid] = amount * level_factor
+            scaled_prod[rid] = amount * level_factor * frames
         resource_manager.add_many(scaled_prod)
 
     # ---------- загрузка/сохранение ----------

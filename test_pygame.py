@@ -1,15 +1,23 @@
 import pygame
-pygame.init()
-screen = pygame.display.set_mode((800, 600))
-pygame.display.set_caption("TEST")
 
-running = True
-while running:
-    for e in pygame.event.get():
-        if e.type == pygame.QUIT:
-            running = False
-    screen.fill((30, 30, 30))
-    pygame.display.flip()
 
-pygame.quit()
+def main():
+    """Open a blank window to check the local Pygame display."""
+    pygame.display.init()
+    screen = pygame.display.set_mode((800, 600))
+    pygame.display.set_caption("Pygame display check")
+    clock = pygame.time.Clock()
 
+    while True:
+        if pygame.event.get(pygame.QUIT):
+            return
+        screen.fill((30, 30, 30))
+        pygame.display.flip()
+        clock.tick(60)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        pygame.quit()

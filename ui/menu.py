@@ -3,11 +3,11 @@ import os
 
 
 class ImageButton:
-    def __init__(self, image_path, hover_path, x, y):
+    def __init__(self, image_path, hover_path, center_x, y):
         self.image = pygame.image.load(image_path).convert_alpha()
         self.hover_image = pygame.image.load(hover_path).convert_alpha()
 
-        self.rect = self.image.get_rect(topleft=(x, y))
+        self.rect = self.image.get_rect(midtop=(center_x, y))
         self.hover = False
 
     def update(self, mouse_pos):
@@ -39,25 +39,25 @@ class MainMenu:
 
         # звук клика
         click_path = "assets/sounds/btn_sound.mp3"
-        self.click_sound = pygame.mixer.Sound(click_path) if os.path.exists(click_path) else None
+        self.click_sound = pygame.mixer.Sound(click_path) if pygame.mixer.get_init() and os.path.exists(click_path) else None
 
         # кнопки
         self.start_btn = ImageButton(
             "assets/ui/btn_start.png",
             "assets/ui/btn_start.png",
-            width // 2 - 150, 350
+            width // 2, 350
         )
 
         self.continue_btn = ImageButton(
             "assets/ui/btn_continue.png",
             "assets/ui/btn_continue.png",
-            width // 2 - 150, 350
+            width // 2, 350
         )
 
         self.restart_btn = ImageButton(
             "assets/ui/btn_new_game.png",
             "assets/ui/btn_new_game.png",
-            width // 2 - 150, 430
+            width // 2, 430
         )
 
         self.fade_alpha = 255
@@ -91,9 +91,7 @@ class MainMenu:
             self.screen.blit(fade, (0, 0))
             self.fade_alpha -= 5
 
-    def handle_event(self, event):
-        has_save = os.path.exists("save.json")
-
+    def handle_event(self, event, has_save):
         if has_save:
             if self.continue_btn.is_clicked(event):
                 if self.click_sound:

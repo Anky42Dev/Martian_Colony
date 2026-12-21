@@ -11,25 +11,30 @@ class Shop:
         self.panel_width = panel_width
         self.screen_width = screen_width
 
-        self.btn_image = btn_image
+        button_width = min(btn_image.get_width(), panel_width - 40)
+        button_height = round(btn_image.get_height() * button_width / btn_image.get_width())
+        self.btn_image = pygame.transform.smoothscale(btn_image, (button_width, button_height))
         self.button_rects = {}
         self.hover_key = None
 
         self.items = {}
-        self._init_items()
+        self.refresh_prices()
 
         self.shop_flash_time = 0
 
     # ------------------------------------------------------------
     # ИНИЦИАЛИЗАЦИЯ
     # ------------------------------------------------------------
-    def _init_items(self):
+    def refresh_prices(self):
         for btype, cfg in self.balance["buildings"].items():
-            base_price = cfg["base_price"]  # dict
-            self.items[btype] = {
-                "name": cfg["name"],
-                "price": base_price.copy()
-            }
+            self.items[btype] = {"name": cfg["name"], "price": cfg["base_price"].copy()}
+        for building in self.building_manager.buildings:
+            self._increase_price(building.type)
+
+    def _increase_price(self, btype):
+        item = self.items[btype]
+        growth = self.balance["buildings"][btype]["price_growth"]
+        item["price"] = {rid: int(value * growth) for rid, value in item["price"].items()}
 
     def layout_buttons(self):
         x = self.screen_width - self.panel_width + 20
@@ -58,59 +63,41 @@ class Shop:
 
         for btype, rect in self.button_rects.items():
             if rect.collidepoint(mx, my):
-                self._buy_building(btype, game_state, toast)
+                error = self._purchase_error(btype)
+                if error:
+                    toast.show(error)
+                else:
+                    game_state.selected_building_type = btype
+                    toast.show(f"Постройте: {self.items[btype]['name']}")
                 return
 
     # ------------------------------------------------------------
     # ПОКУПКА
     # ------------------------------------------------------------
-    def _buy_building(self, btype, game_state, toast):
-        item = self.items[btype]
-        price = item["price"]
-
-        # ✅ ОТЛАДКА (оставь, пока тестируешь)
-        print("=== ПОКУПКА ===")
-        print("Тип:", btype)
-        print("Цена:", price)
-        print("Материалы:", self.resource_manager.get("materials"))
-        print("can_afford:", self.resource_manager.can_afford_cost(price))
-
-        # ✅ 1. Проверка unlock
-        cfg = self.balance["buildings"][btype]
-        unlock = cfg.get("unlock", {})
-
-        # минимальные материалы
+    def _purchase_error(self, btype):
+        unlock = self.balance["buildings"][btype].get("unlock", {})
         min_mat = unlock.get("min_materials", 0)
         if self.resource_manager.get("materials") < min_mat:
-            toast.show(f"Нужно минимум {min_mat} материалов!", 2000)
-            return
+            return f"Нужно минимум {min_mat} материалов!"
 
-        # зависимые здания
-        requires = unlock.get("requires", [])
-        for req in requires:
-            if not any(b.type == req for b in self.building_manager.buildings):
-                toast.show("Сначала постройте: " + ", ".join(requires), 2000)
-                return
+        existing = {building.type for building in self.building_manager.buildings}
+        for required in unlock.get("requires", []):
+            if required not in existing:
+                return f"Сначала постройте: {self.items[required]['name']}"
 
-        # ✅ 2. Проверка цены
-        if not self.resource_manager.can_afford_cost(price):
-            toast.show("Недостаточно ресурсов!", 2000)
-            return
+        if not self.resource_manager.can_afford_cost(self.items[btype]["price"]):
+            return "Недостаточно ресурсов!"
+        return None
 
-        # ✅ 3. Списание цены
-        self.resource_manager.pay_cost(price)
-
-        # ✅ 4. Рост цены
-        growth = cfg["price_growth"]
-        new_price = {}
-        for rid, val in price.items():
-            new_price[rid] = int(val * growth)
-        item["price"] = new_price
-
-        # ✅ 5. Выбор здания для размещения
-        game_state.selected_building_type = btype
-        toast.show(f"Постройте: {item['name']}", 2000)
+    def purchase(self, btype, toast):
+        error = self._purchase_error(btype)
+        if error:
+            toast.show(error)
+            return False
+        self.resource_manager.pay_cost(self.items[btype]["price"])
+        self._increase_price(btype)
         self.shop_flash_time = 200
+        return True
 
     # ------------------------------------------------------------
     # ОБНОВЛЕНИЕ И ОТРИСОВКА
@@ -137,7 +124,7 @@ class Shop:
             item = self.items[btype]
             price = item["price"]
             total_mat = self._total_materials_cost(price)
-            affordable = self.resource_manager.can_afford_cost(price)
+            affordable = self._purchase_error(btype) is None
 
             btn_img = self.btn_image.copy()
 
