@@ -8,6 +8,7 @@ Martian Colony is a single-player desktop clicker and colony-management prototyp
 - Use the shop to place five types of buildings on a tile grid. Prices rise as you construct more buildings of the same type, and some buildings require earlier construction.
 - Produce energy with solar panels, food with greenhouses, water with extractors, and materials with factories. Habitats grow the population. The colony consumes food and water over time, and prolonged shortages can end the run.
 - Upgrade production buildings and resume your colony from a single local save.
+- After the first building is placed, the colony can encounter three timed events. A dust storm reduces building output by 35%, a solar flare boosts solar panel output by 60%, and a fallen meteorite can be clicked to collect 12 materials before it expires. A banner shows the effect and the time remaining.
 
 ## Screenshots and demo
 
@@ -20,6 +21,10 @@ Martian Colony is a single-player desktop clicker and colony-management prototyp
 The short demo follows a fresh colony from manual mining through construction, a solar panel upgrade, and Continue.
 
 ![Gameplay demo of mining, construction, upgrading, and resuming](docs/assets/gameplay.gif)
+
+A dust storm in progress, with the production penalty and countdown above the colony.
+
+![Dust streaming across the colony while the dust storm banner shows the output penalty](docs/assets/dust-storm.png)
 
 ## Install and run
 
@@ -64,6 +69,7 @@ flowchart LR
     Game --> Core["core/ · Resources and run state"]
     Game --> World["worlds/ · Tile grid and buildings"]
     Game --> Goals["Quests and on-screen notifications"]
+    Game --> Events["event_manager.py · Timed events and overlays"]
     Game --> Save["core/save_manager.py"]
     Save <--> File["Local save.json"]
 ```
@@ -72,12 +78,12 @@ flowchart LR
 
 - In-game text is in Russian. The window fits smaller desktops by scaling the original layout, so text can become harder to read on compact screens.
 - There is one local save slot. Progress is saved when leaving the game or closing the window. An interrupted process can lose progress since the last save.
-- Progression is limited to two tutorial objectives and open-ended survival. The experimental random-event module is currently disconnected from the game loop.
+- Progression includes two tutorial objectives and open-ended survival. Active events are session-only and the event timer starts over when you resume a save.
 - The repository provides a source launch. Packaged builds and Windows and macOS runtime behavior have not been verified.
 
 ## Next steps
 
 - Playtest the economy through longer runs and show production and consumption rates in the interface.
-- Add more progression objectives and integrate the random events with explicit gameplay effects.
+- Add more progression objectives and event interactions, such as repairing machinery after a meteor shower.
 - Add localized strings and a UI scale setting for smaller screens.
 - Add automated smoke coverage for the desktop loop and verify packaging on each supported desktop platform.

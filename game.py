@@ -4,6 +4,7 @@ import os
 import json
 
 from core.game_state import GameState
+from event_manager import EventManager
 from core.resource_manager import ResourceManager
 from core.save_manager import SaveManager
 
@@ -77,6 +78,7 @@ class Game:
 
         # ---- мир ----
         self.grid = Grid(self.width, self.height, self.cell_size, self.shop_width)
+        self.events = EventManager(self.grid)
         self.buildings = BuildingManager(self.balance, self.cell_size)
         self.save_manager = SaveManager(self.balance, self.grid)
 
@@ -223,12 +225,16 @@ class Game:
         gx, gy = self.grid.hover_cell
         btype = self.state.selected_building_type
         if btype:
-            if not self.buildings.can_place(gx, gy, self.grid.cols, self.grid.rows):
+            if not self._can_place(gx, gy):
                 self.toast.show("Выберите свободную клетку", 1200)
                 return
             if self.shop.purchase(btype, self.toast):
                 self.buildings.place_building(gx, gy, btype)
                 self.state.selected_building_type = None
+            return
+
+        if self.events.claim_cache((gx, gy), self.resources):
+            self.toast.show("Обломок собран: +12 материалов")
             return
 
         for building in self.buildings.buildings:
@@ -244,6 +250,10 @@ class Game:
             self.state.first_goal = False
             self.state.show_hint = False
             self.toast.show("Вы добыли первые материалы!", 2500)
+
+    def _can_place(self, gx, gy):
+        return ((gx, gy) != self.events.cache_cell
+                and self.buildings.can_place(gx, gy, self.grid.cols, self.grid.rows))
 
     # ============================================================
     # Обновление
@@ -281,7 +291,8 @@ class Game:
                     return
 
         # производство от зданий
-        self.buildings.produce_all(self.resources, dt)
+        self.buildings.produce_all(self.resources, dt, self.events.output_factor)
+        self.events.update(dt, self.buildings.buildings)
 
     # ============================================================
     # Отрисовка
@@ -291,6 +302,7 @@ class Game:
 
         self.grid.draw(self.screen)
         self.buildings.draw(self.screen)
+        self.events.draw_world(self.screen, self.buildings.buildings)
         self._draw_click_particles()
         self._draw_ui()
         # кнопка выхода
@@ -298,13 +310,11 @@ class Game:
         self.screen.blit(exit_image, self.exit_rect.topleft)
 
         self.quests.draw(self.screen)
+        self.events.draw_banner(self.screen, self.font, self.quest_font)
         self.toast.draw(self.screen, self.width, self.height)
 
         if self.state.selected_building_type:
-            can_place = self.buildings.can_place(
-                self.grid.hover_cell[0], self.grid.hover_cell[1],
-                self.grid.cols, self.grid.rows
-            )
+            can_place = self._can_place(*self.grid.hover_cell)
             self.grid.draw_hover(self.screen, can_place)
 
         if self.upgrade_window_open:
@@ -385,6 +395,7 @@ class Game:
 
     def reset_game(self):
         self.state.reset()
+        self.events.reset()
         self.resources.values = {resource["id"]: resource["initial"] for resource in self.balance["resources"]}
         self.buildings.buildings.clear()
         self.shop.refresh_prices()

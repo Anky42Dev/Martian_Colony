@@ -72,11 +72,12 @@ class BuildingManager:
 
     # ---------- производство ----------
 
-    def produce_all(self, resource_manager, dt):
-        for b in self.buildings:
-            self._produce_from_building(b, resource_manager, dt * FPS / 1000)
+    def produce_all(self, resource_manager, dt, output_factor):
+        frames = dt * FPS / 1000
+        for building in self.buildings:
+            self._produce_from_building(building, resource_manager, frames, output_factor(building.type))
 
-    def _produce_from_building(self, building, resource_manager, frames):
+    def _produce_from_building(self, building, resource_manager, frames, output_factor):
         cfg = self.balance["buildings"].get(building.type)
         if not cfg:
             return
@@ -104,7 +105,7 @@ class BuildingManager:
         # даём производство
         scaled_prod = {}
         for rid, amount in prod.items():
-            scaled_prod[rid] = amount * level_factor * frames
+            scaled_prod[rid] = amount * level_factor * frames * output_factor
         resource_manager.add_many(scaled_prod)
 
     # ---------- загрузка/сохранение ----------
