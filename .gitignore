@@ -1,0 +1,11 @@
+# Local secrets and generated data
+.idea/
+*.iml
+.vscode/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+/save.json
